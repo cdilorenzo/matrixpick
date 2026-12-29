@@ -68,8 +68,19 @@ python tests/browser.py
 
 The Python tests execute the reviewed selector steps for 2,368 combinations, including empty selections. If you intentionally change the YAML, review the generated files before updating the sample checksums in the test. The browser test checks downloads, validation, language switching, sizing and local-only behaviour. The check workflow runs the build comparison, Node tests and Python selector tests.
 
+## End-to-end GitHub Actions integration
+
+The integration fixture is generated from the same parser and workflow generator used by the UI:
+
+```sh
+node tests/integration-fixture.mjs
+node tests/github-integration.mjs
+```
+
+Run the second command on an isolated branch after pushing it. It dispatches the generated workflow on GitHub-hosted runners and compares the executed matrix job names with targets resolved by `resolveSelection`. It covers single and overlapping selections, special target characters, a single-target group, default unchecked inputs and the empty-selection failure. Invalid syntax, the 25-input and 64-target limits remain generator validation cases; exclusions are not supported by this version.
+
 Optional local lint check with actionlint 1.7.12 or later.
 
 ```sh
-actionlint .github/workflows/check.yml .github/workflows/preview.yml examples/services.yml examples/oshi.yml examples/meteor.yml
+actionlint .github/workflows/check.yml .github/workflows/preview.yml .github/workflows/integration-preview.yml examples/services.yml examples/oshi.yml examples/meteor.yml
 ```

@@ -18,6 +18,10 @@ jobs:
           persist-credentials: false
       - name: Check HTML, examples and the manual workflow for drift
         run: node build.mjs --check
+      - name: Check generated integration fixture
+        run: |
+          node tests/integration-fixture.mjs
+          git diff --exit-code -- .github/workflows/integration-preview.yml
       - name: Test the generator
         run: node --test tests/generator.test.mjs
       - name: Check all sample selections
