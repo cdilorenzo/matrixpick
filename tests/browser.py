@@ -6,6 +6,13 @@ from playwright.sync_api import sync_playwright
 
 def verify(browser, locale, lang):
     page = browser.new_page(viewport={"width": 1280, "height": 920}, locale=locale)
+    page.add_init_script("""
+        window.__copied = [];
+        Object.defineProperty(navigator, 'clipboard', {
+            configurable: true,
+            value: {writeText: async value => window.__copied.push(value)}
+        });
+    """)
     page.set_default_timeout(4000)
     errors, requests = [], []
     page.on('pageerror', lambda e: errors.append(str(e)))
@@ -20,6 +27,8 @@ def verify(browser, locale, lang):
         assert e.value.suggested_filename == 'matrixpick.yml'
         yaml = Path('examples/'+key+'.yml').read_text(encoding='utf-8')
         assert e.value.path().read_text(encoding='utf-8') == yaml == page.locator('#yaml').text_content()
+        page.click('#copy')
+        assert page.evaluate('window.__copied.at(-1)') == yaml
         page.click('#none')
         assert page.locator('#copyCSV').is_disabled()
         page.click('#all')
