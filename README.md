@@ -1,10 +1,14 @@
 # MatrixPick
 
-Generate a **GitHub Actions multi-select workflow** with native `workflow_dispatch` checkboxes. Enter targets, group them, and preview the exact list that becomes the job matrix. Works offline, with English and German interfaces.
+**[Open the live generator](https://cdilorenzo.github.io/matrixpick/)** · [See the generated example](examples/services.yml)
+
+GitHub Actions `workflow_dispatch` has checkboxes, but no native multi-select input that can directly drive a dynamic job matrix. MatrixPick turns a short target list into a ready-to-commit workflow with reusable checkbox groups, de-duplicated targets and one matrix job per selected target.
+
+It runs entirely in the browser: no backend, account, build step or third-party action is required. The interface is available in English and German.
 
 ## Try it in a minute
 
-Open [docs/index.html](docs/index.html) locally in a browser. If you are viewing the source on GitHub, download the file first. The generator runs entirely in the browser.
+Open the [live generator](https://cdilorenzo.github.io/matrixpick/), or open [docs/index.html](docs/index.html) locally. The generator runs entirely in the browser.
 
 Start with these two lines.
 
@@ -27,6 +31,10 @@ The overlapping service `api` runs once. Each line defines a checkbox. A line wi
 1. Save the generated YAML as a new file under `.github/workflows/` in a test repository. Review and merge it into the default branch. This repository already includes the [services example](.github/workflows/preview.yml).
 2. Open **Actions → MatrixPick preview → Run workflow** and tick the desired checkboxes. All checkboxes start unchecked. A browser preview never changes those defaults.
 3. Inspect the planning job and the matrix jobs. The sample prints each target on an Ubuntu runner. It does not check out code or deploy anything. Runner time may count towards your plan.
+
+## GitHub Pages
+
+The repository includes a pinned Pages workflow that publishes the static `docs/` site to `https://cdilorenzo.github.io/matrixpick/` after it is merged to `main`. Enable **Settings → Pages → Source: GitHub Actions** when the repository is ready to become public.
 
 ## Use it in your own workflow
 
@@ -82,5 +90,9 @@ Run the second command on an isolated branch after pushing it. It dispatches the
 Optional local lint check with actionlint 1.7.12 or later.
 
 ```sh
-actionlint .github/workflows/check.yml .github/workflows/preview.yml .github/workflows/integration-preview.yml examples/services.yml examples/oshi.yml examples/meteor.yml
+actionlint .github/workflows/check.yml .github/workflows/preview.yml .github/workflows/integration-preview.yml .github/workflows/pages.yml examples/services.yml examples/oshi.yml examples/meteor.yml
 ```
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for the focused development and pull request workflow. MatrixPick is intentionally static and dependency-light; keep generated files in sync with `node build.mjs`.
