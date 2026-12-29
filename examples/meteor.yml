@@ -1,0 +1,114 @@
+# Generated with MatrixPick. Preview only. No deployment steps.
+name: MatrixPick preview
+on:
+  workflow_dispatch:
+    inputs:
+      pick_unit_tests:
+        description: "unit-tests"
+        type: boolean
+        required: false
+        default: false
+      pick_test_tools:
+        description: "test-tools"
+        type: boolean
+        required: false
+        default: false
+      pick_windows_selftest:
+        description: "windows-selftest"
+        type: boolean
+        required: false
+        default: false
+      pick_test_packages:
+        description: "test-packages"
+        type: boolean
+        required: false
+        default: false
+      pick_test_ddp_transport:
+        description: "test-ddp-transport"
+        type: boolean
+        required: false
+        default: false
+      pick_e2e_tests:
+        description: "e2e-tests"
+        type: boolean
+        required: false
+        default: false
+      pick_e2e_accounts:
+        description: "e2e-accounts"
+        type: boolean
+        required: false
+        default: false
+      pick_type_coverage:
+        description: "type-coverage"
+        type: boolean
+        required: false
+        default: false
+      pick_check_code_style:
+        description: "check-code-style"
+        type: boolean
+        required: false
+        default: false
+      pick_check_syntax:
+        description: "check-syntax"
+        type: boolean
+        required: false
+        default: false
+      pick_upstream_services:
+        description: "upstream-services"
+        type: boolean
+        required: false
+        default: false
+
+permissions: {}
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      targets: ${{ steps.pick.outputs.targets }}
+      csv: ${{ steps.pick.outputs.csv }}
+    steps:
+      - id: pick
+        name: Resolve selected targets
+        shell: python
+        env:
+          PICKS: ${{ toJSON(inputs) }}
+        run: |
+          import json, os
+          groups = {
+              "pick_unit_tests": ["unit-tests"],
+              "pick_test_tools": ["test-tools"],
+              "pick_windows_selftest": ["windows-selftest"],
+              "pick_test_packages": ["test-packages"],
+              "pick_test_ddp_transport": ["test-ddp-transport"],
+              "pick_e2e_tests": ["e2e-tests"],
+              "pick_e2e_accounts": ["e2e-accounts"],
+              "pick_type_coverage": ["type-coverage"],
+              "pick_check_code_style": ["check-code-style"],
+              "pick_check_syntax": ["check-syntax"],
+              "pick_upstream_services": ["upstream-services"],
+          }
+          inputs = json.loads(os.environ["PICKS"])
+          selected = [target for key, items in groups.items()
+                      if inputs.get(key) is True for target in items]
+          targets = list(dict.fromkeys(selected))
+          if not targets:
+              raise SystemExit("Select at least one target.")
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
+              print("targets=" + json.dumps(targets), file=out)
+              print("csv=" + ",".join(targets), file=out)
+
+  preview:
+    needs: plan
+    runs-on: ubuntu-latest
+    strategy:
+      max-parallel: 4
+      matrix:
+        target: ${{ fromJSON(needs.plan.outputs.targets) }}
+    steps:
+      - name: Show selected target
+        env:
+          TARGET: ${{ matrix.target }}
+        shell: bash
+        run: |
+          printf "Selected target — %s\n" "$TARGET"

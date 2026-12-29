@@ -1,0 +1,75 @@
+# MatrixPick
+
+Generate a **GitHub Actions multi-select workflow** with native `workflow_dispatch` checkboxes. Enter targets, group them, and preview the exact list that becomes the job matrix. Works offline, with English and German interfaces.
+
+## Try it in a minute
+
+Open [docs/index.html](docs/index.html) locally in a browser. If you are viewing the source on GitHub, download the file first. The generator runs entirely in the browser.
+
+Start with these two lines.
+
+```text
+Webshop = api, web, payments
+Mobile = api, ios, android
+```
+
+| Checkboxes | Matrix targets | Preview jobs after planning |
+| --- | --- | ---: |
+| Webshop | api, web, payments | 3 |
+| Mobile | api, ios, android | 3 |
+| Webshop and Mobile | api, web, payments, ios, android | 5 |
+| None | Planning fails with a message | 0 |
+
+The overlapping service `api` runs once. Each line defines a checkbox. A line with a single target works too. Target IDs are case-sensitive. If your existing workflow accepts a comma-separated input, use **Copy CSV** to get the current selection.
+
+## Try it in GitHub Actions
+
+1. Save the generated YAML as a new file under `.github/workflows/` in a test repository. Review and merge it into the default branch. This repository already includes the [services example](.github/workflows/preview.yml).
+2. Open **Actions → MatrixPick preview → Run workflow** and tick the desired checkboxes. All checkboxes start unchecked. A browser preview never changes those defaults.
+3. Inspect the planning job and the matrix jobs. The sample prints each target on an Ubuntu runner. It does not check out code or deploy anything. Runner time may count towards your plan.
+
+## Use it in your own workflow
+
+The `plan` job makes two outputs available to dependent jobs. See the [complete generated example](examples/services.yml).
+
+| Output | How to use it |
+| --- | --- |
+| `needs.plan.outputs.targets` | Read the JSON list with `fromJSON` in the matrix definition. |
+| `needs.plan.outputs.csv` | Pass the list through an environment variable to a step that accepts comma-separated target names. |
+
+Keep the declared inputs, matching group mapping and planning job together. Adapt the preview steps to your project's test command. Keep dynamic values in environment variables and quote variables in shell commands. Review required permissions and existing API or CLI callers before replacing any existing workflow. Changing a label can change the input ID.
+
+## Limits
+
+- GitHub permits [25 top-level manual inputs](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax#onworkflow_dispatchinputs). Count existing fields too. One group uses one field.
+- This version supports up to 64 distinct targets. Targets can contain ASCII letters, numbers, dots, underscores, hyphens and slashes. Group labels may contain spaces. Use 1–60 characters and start with a letter or digit.
+- The generator skips duplicate targets in their first-seen order. A maximum of four preview jobs run at once. The sample names in [OSHI](examples/oshi.yml) and [Meteor](examples/meteor.yml) illustrate platforms and suites. All preview jobs simply print the names on Ubuntu.
+- The generator sends no project data to a service. Editing another sample preserves a custom draft in the current page until a reload. The generated YAML contains the target list in plain text.
+
+## Development
+
+Edit the files under `src/`. A stock Node.js installation (tested with Node 24) builds the single-page file, all three sample workflows and the manual preview workflow.
+
+```sh
+node build.mjs
+node build.mjs --check
+node --test tests/generator.test.mjs
+```
+
+For the Python selector tests use Python 3.9+ with PyYAML. The optional browser tests require Playwright and Chromium.
+
+```sh
+python -m pip install PyYAML==6.0.3
+python tests/test_samples.py
+python -m pip install playwright
+python -m playwright install chromium
+python tests/browser.py
+```
+
+The Python tests execute the reviewed selector steps for 2,368 combinations, including empty selections. If you intentionally change the YAML, review the generated files before updating the sample checksums in the test. The browser test checks downloads, validation, language switching, sizing and local-only behaviour. The check workflow runs the build comparison, Node tests and Python selector tests.
+
+Optional local lint check with actionlint 1.7.12 or later.
+
+```sh
+actionlint .github/workflows/check.yml .github/workflows/preview.yml examples/services.yml examples/oshi.yml examples/meteor.yml
+```

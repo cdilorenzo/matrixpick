@@ -1,0 +1,301 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="description" content="Generate workflow_dispatch checkboxes and a GitHub Actions matrix from a list of targets. Preview overlapping groups and copy YAML or a comma-separated selection.">
+<title>GitHub Actions multi-select generator for workflow_dispatch · MatrixPick</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#172642;--sub:#50617a;--line:#d6dfe9;--blue:#254bcd;--light:#eff4ff;--mono:ui-monospace,"Cascadia Code",Consolas,monospace}
+body{margin:0;color:var(--ink);background:#f4f6fa;font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+main,header{width:min(1060px,93%);margin:auto}
+header{display:flex;align-items:center;justify-content:space-between;padding:24px 0;border-bottom:1px solid var(--line);margin-bottom:28px}
+.logo,.row,.tools,.hint{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.logo{font-size:21px;font-weight:780;letter-spacing:-.7px}.logo svg{width:32px;height:32px}
+.hint{font-weight:550;font-size:13px;color:#226655;gap:6px}.dot{background:#269e7d;width:8px;height:8px;border-radius:50%}
+h1,h2,p{margin:0}h1{font-size:clamp(26px,3.8vw,40px);line-height:1.13;letter-spacing:-.042em}h2{font-size:18px;letter-spacing:-.45px}
+p{color:var(--sub)}.intro{margin:9px 0 24px;font-size:16px;max-width:750px}
+button,input,textarea,select{font:inherit;color:inherit}
+button,select{cursor:pointer;font-size:14px;font-weight:620;border:1px solid #c7d1e0;border-radius:9px;background:white;padding:9px 14px;min-height:40px}
+button:hover:enabled,select:hover{background:#f2f6ff;border-color:#95a7d6}
+button:disabled{opacity:.52;cursor:default}
+.primary{border:1px solid var(--blue);background:var(--blue);color:white}.primary:hover:enabled{background:#153cb8}
+button:focus-visible,summary:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid #80adff;outline-offset:3px}
+.row{justify-content:space-between;gap:8px}.grid{display:grid;grid-template-columns:1fr 1.12fr;gap:16px;align-items:stretch}
+.panel{padding:22px;border:1px solid var(--line);border-radius:16px;background:white;min-width:0;box-shadow:0 2px 4px #20355d04}
+.step{font:600 13px var(--mono);letter-spacing:-.4px;margin-right:8px;color:var(--blue)}
+small,.small,.muted{color:var(--sub);font-size:13px}code{font: .96em var(--mono)}
+textarea{display:block;width:100%;margin:16px 0 9px;padding:13px 15px;resize:vertical;min-height:130px;border-radius:10px;border:1px solid #c8d3e2;background:#f8fafd;font:14px/1.65 var(--mono)}
+.footnote{margin:11px 0 0}.btnLink{padding:5px 8px;min-height:32px;background:transparent;color:var(--blue);border:0}
+.btnLink+.btnLink{margin-left:2px}.opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:17px 0}
+.opt{display:flex;gap:10px;border-radius:9px;min-width:0;border:1px solid #d5deeb;padding:10px 11px;cursor:pointer;align-items:center;overflow-wrap:anywhere;line-height:1.35}
+.opt:has(:checked){background:var(--light);border-color:#95aff0;color:#153aaf}
+.opt span{font-size:14px;font-weight:600;min-width:0}.opt small{display:block;font:12px/1.4 var(--mono);margin-top:3px}
+.opt input{margin:0;width:17px;height:17px;accent-color:var(--blue);flex:none}.opt:hover{border-color:var(--blue)}
+.result{margin-top:10px;border-top:1px solid var(--line);padding-top:12px}
+#csv{display:block;white-space:pre-wrap;overflow-wrap:anywhere;margin-top:8px;font:14px/1.55 var(--mono);color:#144e48}
+.second{margin:16px 0 0}.desc{margin:9px 0 0;font-size:14px;max-width:790px}
+details{margin-top:16px;border-top:1px solid var(--line);padding-top:13px}
+summary{cursor:pointer;color:var(--blue);font-size:14px;font-weight:600;overflow-wrap:anywhere}
+pre{overflow:auto;background:#13213c;color:#e3edff;border-radius:10px;max-height:430px;font:13px/1.65 var(--mono);padding:16px;margin-bottom:0}
+.error,#csv.error{color:#a9351c}.error:empty{display:none}.error{margin:10px 0;font-weight:560;font-size:14px}
+#status{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:var(--ink);color:white;font-size:14px;border-radius:9px;padding:11px 18px;box-shadow:0 4px 20px #1113;max-width:90%;width:max-content}#status:empty{display:none}
+footer{padding:17px 2px 30px;line-height:1.65}
+@media(max-width:820px){.grid{grid-template-columns:1fr}.panel{padding:17px}header{margin-bottom:22px;padding:17px 0}.intro{font-size:15px;margin-bottom:17px}textarea{font-size:14px;max-height:188px}.tools{margin-top:4px}h2{font-size:17px}.grid{gap:11px}.second{margin-top:11px}button{padding:9px 11px}.hint{font-size:12px}}
+@media(max-width:425px){.opt{padding:9px 7px;gap:7px}.opt span{font-size:13px}.row .tools{gap:6px}select{font-size:13px;padding:6px}.logo{font-size:19px}.step{margin-right:5px}.opts{margin:11px 0}.btnLink{padding:3px 5px}.panel{padding:14px}.hint{max-width:120px}.grid{gap:10px}}
+
+</style>
+</head>
+<body>
+<header>
+<div class="logo"><svg viewBox="0 0 32 32" fill="none" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#254BCD"/><g stroke="white" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="m6 10 2.4 2.5L13 7.6M18 10h7M6 21l2.4 2.5 4.6-5M18 21h7"/></g></svg>MatrixPick</div>
+<div class="tools"><button id="switch" class="btnLink" lang="de" type="button"><span data-copy="language">DE</span></button><div class="hint"><i class="dot"></i><span data-copy="offline"> Runs locally</span></div></div>
+</header>
+<main>
+<h1><span data-copy="heading">Multi-select for GitHub Actions</span></h1>
+<p class="intro"><span data-copy="intro">Turn a list of services, platforms or tests into checkboxes for workflow_dispatch. Each selected target gets one matrix job.</span></p>
+<div class="grid">
+<section class="panel">
+<div class="row"><h2><label for="spec"><span class="step">01</span><span data-copy="define">Define targets</span></label></h2>
+<select id="example" aria-label="Load an example">
+<option value="services"><span data-copy="options">Services</span></option><option value="oshi"><span data-copy="options2">OSHI · Platforms</span></option><option value="meteor">Meteor · Tests</option><option value="own"><span data-copy="options3">Custom list</span></option>
+</select></div>
+<textarea id="spec" aria-describedby="err" spellcheck="false" autocorrect="off" autocomplete="off" autocapitalize="off" rows="7" placeholder="Webshop = api, web, payments&#10;Mobile = api, ios, android&#10;worker"></textarea>
+<div class="row small"><span id="counter"></span><span id="total"></span></div>
+<p class="error" role="alert" id="err"></p>
+<p class="small footnote"><span data-copy="tip">Each line creates one checkbox. Define a group with </span><code>Webshop = api, web, payments</code><span data-copy="tip2">. Targets shared by multiple groups run once.</span></p>
+</section>
+<section class="panel">
+<div class="row"><h2><span class="step">02</span><span data-copy="try">Try a selection</span></h2>
+<div><button id="all" class="btnLink"><span data-copy="buttons">All</span></button><button id="none" class="btnLink"><span data-copy="buttons2">None</span></button></div></div>
+<div class="opts" id="options" role="group" aria-label="Sample selection"></div>
+<div class="result"><div class="row"><strong id="summary"></strong><button id="copyCSV" class="btnLink"><span data-copy="result">Copy CSV</span></button></div>
+<output id="csv"></output></div>
+<p class="small footnote"><span data-copy="csvTip">Already have a text input that accepts a comma-separated list? Copy your selection and paste it into that field.</span></p>
+</section>
+</div>
+<section class="panel second">
+<div class="row"><h2><span class="step">03</span><span data-copy="exportTitle">Export workflow</span></h2>
+<div class="tools"><button id="copy"><span data-copy="download">Copy YAML</span></button><button id="download" class="primary"><span data-copy="download2">Save .yml ↓</span></button></div></div>
+<p class="desc"><span data-copy="note">The file includes all checkboxes, initially unchecked. One job resolves the selection. The remaining jobs print target names only. This preview never deploys anything.</span></p>
+<details id="details"><summary><span data-copy="preview">Preview · .github/workflows/matrixpick.yml</span></summary><pre tabindex="0" id="yaml"></pre></details>
+</section>
+<footer class="small"><span data-copy="guide">Try the file on the default branch of a test repository. Go to </span><b>Actions → MatrixPick preview → Run workflow</b><span data-copy="guide2"> and select at least one option. GitHub allows 25 inputs in total, including any extra fields. Jobs may consume runner minutes.</span></footer>
+<noscript>Enable JavaScript to use the generator.</noscript>
+</main>
+<div id="status" role="status"></div>
+<script>
+'use strict';
+const messages = {"en":{"otherLang":"de","language":"DE","lang":"en","description":"Generate workflow_dispatch checkboxes and a GitHub Actions matrix from a list of targets. Preview overlapping groups and copy YAML or a comma-separated selection.","pageTitle":"GitHub Actions multi-select generator for workflow_dispatch · MatrixPick","offline":" Runs locally","heading":"Multi-select for GitHub Actions","intro":"Turn a list of services, platforms or tests into checkboxes for workflow_dispatch. Each selected target gets one matrix job.","define":"Define targets","examples":"Load an example","options":"Services","options2":"OSHI · Platforms","options3":"Custom list","tip":"Each line creates one checkbox. Define a group with ","tip2":". Targets shared by multiple groups run once.","try":"Try a selection","buttons":"All","buttons2":"None","optionLabel":"Sample selection","result":"Copy CSV","csvTip":"Already have a text input that accepts a comma-separated list? Copy your selection and paste it into that field.","exportTitle":"Export workflow","download":"Copy YAML","download2":"Save .yml ↓","note":"The file includes all checkboxes, initially unchecked. One job resolves the selection. The remaining jobs print target names only. This preview never deploys anything.","preview":"Preview · .github/workflows/matrixpick.yml","guide":"Try the file on the default branch of a test repository. Go to ","guide2":" and select at least one option. GitHub allows 25 inputs in total, including any extra fields. Jobs may consume runner minutes.","noJS":"Enable JavaScript to use the generator.","line":"Line ","equals":"Use one equals sign per group.","needName":"Give the group a name, e.g. Team = api, web.","labelInvalid":"Use up to 60 characters from A–Z, a–z, 0–9, spaces, dots, /, _ and -. Start with a letter or digit.","collision":"This name creates the same input ID as an earlier line. Choose another name.","badTarget":"Each target needs a valid ID such as api, test-unit or linux/arm64. Omit spaces and empty values.","tooManyInputs":"GitHub allows 25 inputs in total. Combine targets into groups.","tooManyTargets":"This preview supports up to 64 distinct targets.","empty":"Enter at least one target.","one":"1 target","many":" targets","noChoice":"With no selection, the workflow stops in the first job.","invalidList":"Check your list first.","inputs":" of 25 inputs","targetCount":" total target","targetsCount":" total targets","copiedYaml":"Workflow copied.","copiedCSV":"Selection copied.","manualCopy":"Text selected. Copy it using your browser menu.","otherName":"Deutsch"},"de":{"otherLang":"en","language":"EN","lang":"de","description":"Mehrere Dienste oder Tests in GitHub Actions per Checkbox auswählen. Erzeuge eine Workflow-Datei oder kopiere die Auswahl als Kommaliste.","pageTitle":"MatrixPick · Mehrfachauswahl für GitHub Actions","offline":" Läuft lokal","heading":"Mehrfachauswahl für GitHub Actions","intro":"Erzeuge Checkboxen für Dienste, Plattformen oder Tests in einem manuellen Workflow. Pro gewähltem Ziel entsteht ein Matrix-Job.","define":"Ziele definieren","examples":"Beispiel laden","options":"Dienste","options2":"OSHI · Plattformen","options3":"Eigene Liste","tip":"Jede Zeile wird zu einer Checkbox. Für eine Gruppe schreibst du z. B. ","tip2":". Doppelte Ziele werden nur einmal ausgeführt.","try":"Auswahl testen","buttons":"Alle","buttons2":"Keine","optionLabel":"Beispielauswahl","result":"CSV kopieren","csvTip":"Dein Workflow hat schon ein Textfeld für eine Kommaliste? Dafür kannst du die Auswahl direkt kopieren.","exportTitle":"Workflow übernehmen","download":"YAML kopieren","download2":".yml speichern ↓","note":"Die Datei enthält alle Checkboxen. Beim Start sind sie leer. Ein Job ermittelt die Auswahl, die folgenden Jobs geben nur die Zielnamen aus. Es wird nichts bereitgestellt.","preview":"Vorschau · .github/workflows/matrixpick.yml","guide":"Für einen Probelauf die Datei in einem Test-Repository im Standardbranch ablegen. Unter ","guide2":" mindestens eine Option auswählen. GitHub erlaubt insgesamt 25 Eingaben. Weitere Felder verringern die Zahl der möglichen Checkboxen. Für die Jobs können Runner-Minuten anfallen.","noJS":"Bitte aktiviere JavaScript in deinem Browser, um den Generator zu verwenden.","line":"Zeile ","equals":"Nur ein Gleichheitszeichen pro Gruppe.","needName":"Gib der Gruppe einen Namen, z. B. Team = api, web.","labelInvalid":"Nutze für Namen bis zu 60 Zeichen aus A–Z, a–z, 0–9, Leerzeichen, Punkt, /, _ und -. Beginne mit Buchstabe oder Zahl.","collision":"Dieser Name ergibt dieselbe Eingabe-ID wie eine frühere Zeile. Wähle einen anderen Namen.","badTarget":"Jedes Ziel braucht eine gültige ID, etwa api, test-unit oder linux/arm64. Keine Leerzeichen oder leeren Werte.","tooManyInputs":"GitHub erlaubt nur 25 Eingaben. Fasse mehrere Ziele als Gruppe zusammen.","tooManyTargets":"Diese Vorschau unterstützt bis zu 64 verschiedene Ziele.","empty":"Trage mindestens ein Ziel ein.","one":"1 Ziel","many":" Ziele","noChoice":"Ohne Auswahl stoppt der Workflow im ersten Job.","invalidList":"Prüfe zuerst deine Liste.","inputs":" von 25 Eingaben","targetCount":" Ziel insgesamt","targetsCount":" Ziele insgesamt","copiedYaml":"Workflow kopiert.","copiedCSV":"Auswahl kopiert.","manualCopy":"Text markiert. Bitte über das Browsermenü kopieren.","otherName":"English"}};
+const samples = {
+  services: ['Webshop = api, web, payments\nMobile = api, ios, android\nworker\nnotifications\nsearch\nreporting', [0,1]],
+  oshi: ['linux\nmacos\nwindows\nfreebsd\nopenbsd\nnetbsd\naix\nopenindiana', [1,5]],
+  meteor: ['unit-tests\ntest-tools\nwindows-selftest\ntest-packages\ntest-ddp-transport\ne2e-tests\ne2e-accounts\ntype-coverage\ncheck-code-style\ncheck-syntax\nupstream-services', [9]],
+  own: ['',[]]
+};
+function parseSpec(raw, copy) {
+  const groups = [], keys = new Set(), allTargets = new Set();
+  for (const [index,line] of raw.split(/\r?\n/).entries()) {
+    if(!line.trim()) continue;
+    const invalid = message => { throw Error(copy.line + (index + 1) + ' · ' + message); };
+    const pieces = line.split('=').map(s => s.trim());
+    if(pieces.length > 2) invalid(copy.equals);
+    const label = pieces[0];
+    const targets = pieces.at(-1).split(',').map(s=>s.trim());
+    if(pieces.length === 1 && targets.length > 1) invalid(copy.needName);
+    if(!/^[A-Za-z0-9][A-Za-z0-9_. /-]{0,59}$/.test(label))
+      invalid(copy.labelInvalid);
+    const key = 'pick_' + label.toLowerCase().replace(/[^a-z0-9]+/g,'_');
+    if(keys.has(key)) invalid(copy.collision);
+    if(targets.some(t=>!/^[A-Za-z0-9][A-Za-z0-9_./-]{0,59}$/.test(t) || t.includes('..') || t.includes('//') || t.endsWith('/')))
+      invalid(copy.badTarget);
+    if(groups.length === 25) invalid(copy.tooManyInputs);
+    targets.forEach(t=>allTargets.add(t));
+    if(allTargets.size > 64) invalid(copy.tooManyTargets);
+    groups.push({key,label,targets:[...new Set(targets)]});
+    keys.add(key);
+  }
+  if (!groups.length) throw Error(copy.empty);
+  return groups;
+}
+const expression = body => '$' + '{{ ' + body + ' }}';
+function workflow(groups) {
+  const lines = [
+    '# Generated with MatrixPick. Preview only. No deployment steps.',
+    'name: MatrixPick preview',
+    'on:',
+    '  workflow_dispatch:',
+    '    inputs:'
+  ];
+  for (const g of groups) lines.push(
+    '      ' + g.key + ':',
+    '        description: ' + JSON.stringify(g.label + (g.label===g.targets.join(',') ? '' : ' ('+g.targets.length+' '+ (g.targets.length===1?'target':'targets') +')')),
+    '        type: boolean',
+    '        required: false',
+    '        default: false'
+  );
+  lines.push('','permissions: {}','','jobs:',
+    '  plan:',
+    '    runs-on: ubuntu-latest',
+    '    outputs:',
+    '      targets: ' + expression('steps.pick.outputs.targets'),
+    '      csv: ' + expression('steps.pick.outputs.csv'),
+    '    steps:',
+    '      - id: pick',
+    '        name: Resolve selected targets',
+    '        shell: python',
+    '        env:',
+    '          PICKS: ' + expression('toJSON(inputs)'),
+    '        run: |',
+    '          import json, os');
+  // Keep the usual short groups readable. Index the shared targets only when
+  // literal repetition could bring the Python step near GitHub's 21k limit.
+  const entries = groups.map(g => '              '+JSON.stringify(g.key)+': '+JSON.stringify(g.targets)+',');
+  const compact = entries.join('\n').length > 18000;
+  if (compact) {
+    const targets = [...new Set(groups.flatMap(g => g.targets))];
+    lines.push('          names = ' + JSON.stringify(targets), '          groups = {');
+    for (const g of groups) {
+      const ids = g.targets.map(t => targets.indexOf(t));
+      lines.push('              '+JSON.stringify(g.key)+': '+JSON.stringify(ids)+',');
+    }
+  } else {
+    lines.push('          groups = {', ...entries);
+  }
+  lines.push('          }',
+    '          inputs = json.loads(os.environ["PICKS"])',
+    compact ? '          selected = [names[target] for key, items in groups.items()'
+            : '          selected = [target for key, items in groups.items()',
+    '                      if inputs.get(key) is True for target in items]',
+    '          targets = list(dict.fromkeys(selected))',
+    '          if not targets:',
+    '              raise SystemExit("Select at least one target.")',
+    '          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:',
+    '              print("targets=" + json.dumps(targets), file=out)',
+    '              print("csv=" + ",".join(targets), file=out)',
+    '',
+    '  preview:',
+    '    needs: plan',
+    '    runs-on: ubuntu-latest',
+    '    strategy:',
+    '      max-parallel: 4',
+    '      matrix:',
+    '        target: ' + expression('fromJSON(needs.plan.outputs.targets)'),
+    '    steps:',
+    '      - name: Show selected target',
+    '        env:',
+    '          TARGET: ' + expression('matrix.target'),
+    '        shell: bash',
+    '        run: |',
+    '          printf "Selected target — %s\\n" "$TARGET"',
+    '');
+  return lines.join('\n');
+}
+
+function resolveSelection(groups, selected) {
+  const values = groups.filter(g => selected.has(g.key)).flatMap(g => g.targets);
+  return [...new Set(values)];
+}
+
+const $ = id => document.getElementById(id);
+let copy;
+function setLanguage(code) {
+  copy=messages[code === 'de' ? 'de':'en'];
+  document.documentElement.lang=copy.lang;
+  document.title=copy.pageTitle;
+  document.querySelector('meta[name=description]').content=copy.description;
+  for (const el of document.querySelectorAll('[data-copy]')) el.textContent=copy[el.dataset.copy];
+  $('switch').lang=copy.otherLang;
+  $('switch').setAttribute('aria-label',copy.otherName);
+  $('example').setAttribute('aria-label',copy.examples);
+  $('options').setAttribute('aria-label',copy.optionLabel);
+}
+setLanguage(location.hash==='#de'||(!location.hash&&navigator.language.startsWith('de'))?'de':'en');
+let draft='';
+let active=[], generated='', csv='', timer;
+function selection() {
+  const selected = new Set(Array.from($('options').querySelectorAll('input:checked'),el=>el.value));
+  const targets = resolveSelection(active,selected);
+  csv=targets.join(',');
+  $('summary').textContent = targets.length===1 ? copy.one : targets.length+copy.many;
+  $('csv').textContent = csv || (active.length ? copy.noChoice : copy.invalidList);
+  $('csv').className=csv?'':'error';
+  $('copyCSV').disabled=!csv;
+}
+function render(checkIndices) {
+  const checked = new Set(Array.from($('options').querySelectorAll('input:checked'),el=>el.value));
+  $('options').replaceChildren();
+  $('err').textContent='';
+  try {
+    active=parseSpec($('spec').value, copy);
+    generated=workflow(active);
+    active.forEach((g,i)=>{
+      const label=document.createElement('label'), box=document.createElement('input'), name=document.createElement('span');
+      label.className='opt';
+      name.textContent=g.label;
+      box.type='checkbox';box.value=g.key;box.checked=checkIndices?checkIndices.includes(i):checked.has(g.key);
+      if(g.label!==g.targets.join(',')){
+        const sub=document.createElement('small');sub.textContent=g.targets.join(', ');name.append(sub);
+      }
+      label.append(box,name);$('options').append(label);
+    });
+  } catch(e) {
+    active=[];generated='';$('err').textContent=e.message;
+  }
+  $('spec').setAttribute('aria-invalid',String(!generated));
+  $('counter').textContent=active.length+copy.inputs;
+  const n=new Set(active.flatMap(g=>g.targets)).size;
+  $('total').textContent=n+(n===1?copy.targetCount:copy.targetsCount);
+  $('yaml').textContent=generated;
+  for(const b of ['download','copy','all','none']) $(b).disabled=!generated;
+  $('details').hidden=!generated;
+  selection();
+}
+function loadSample(){
+  const [spec,picks]=$('example').value==='own'?[draft,[]]:samples[$('example').value];
+  $('spec').value=spec; $('details').open=false; render(picks);
+  if(!spec) $('spec').focus();
+}
+function notice(msg){clearTimeout(timer);$('status').textContent=msg;timer=setTimeout(()=>$('status').textContent='',3100);}
+async function copyText(value,isYaml) {
+  if(!value) return;
+  let ok=false;
+  try { await navigator.clipboard.writeText(value);ok=true; } catch(err) {
+    const aux=document.createElement('textarea');aux.value=value;aux.style.cssText='position:fixed;top:0;left:-9999px';document.body.append(aux);aux.select();
+    try {ok=document.execCommand('copy');}catch(e){} finally{aux.remove();}
+  }
+  if(ok){notice(isYaml?copy.copiedYaml:copy.copiedCSV);return;}
+  if(isYaml) $('details').open=true;
+  const el=$(isYaml?'yaml':'csv'), r=document.createRange(), s=window.getSelection();
+  r.selectNodeContents(el);s.removeAllRanges();s.addRange(r);el.scrollIntoView({block:'center'});
+  notice(copy.manualCopy);
+}
+$('switch').onclick=()=>{
+  const next=copy.otherLang;
+  const url = new URL(location.href);
+  url.hash=next;
+  // Only the language changes. No project data is sent anywhere.
+  try { history.replaceState(null, '', url.href); } catch { /* local preview may disallow history */ }
+  setLanguage(next);
+  render();
+};
+$('example').addEventListener('change',loadSample);
+$('spec').addEventListener('input',()=>{ draft=$('spec').value; $('example').value='own'; render(); });
+$('options').addEventListener('change',selection);
+for (const mode of ['all','none']) $(mode).onclick=()=>{for(const box of $('options').querySelectorAll('input')) box.checked=mode==='all';selection();};
+$('copy').onclick=()=>copyText(generated,true);
+$('copyCSV').onclick=()=>copyText(csv,false);
+$('download').onclick=()=>{
+  if(!generated) return;
+  const a=document.createElement('a');
+  const url=URL.createObjectURL(new Blob([generated],{type:'text/yaml;charset=utf-8'}));
+  a.href=url; a.download='matrixpick.yml'; document.body.append(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),10000);
+};
+loadSample();
+
+</script>
+</body>
+</html>

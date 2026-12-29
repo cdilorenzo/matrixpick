@@ -1,0 +1,84 @@
+# Generated with MatrixPick. Preview only. No deployment steps.
+name: MatrixPick preview
+on:
+  workflow_dispatch:
+    inputs:
+      pick_webshop:
+        description: "Webshop (3 targets)"
+        type: boolean
+        required: false
+        default: false
+      pick_mobile:
+        description: "Mobile (3 targets)"
+        type: boolean
+        required: false
+        default: false
+      pick_worker:
+        description: "worker"
+        type: boolean
+        required: false
+        default: false
+      pick_notifications:
+        description: "notifications"
+        type: boolean
+        required: false
+        default: false
+      pick_search:
+        description: "search"
+        type: boolean
+        required: false
+        default: false
+      pick_reporting:
+        description: "reporting"
+        type: boolean
+        required: false
+        default: false
+
+permissions: {}
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      targets: ${{ steps.pick.outputs.targets }}
+      csv: ${{ steps.pick.outputs.csv }}
+    steps:
+      - id: pick
+        name: Resolve selected targets
+        shell: python
+        env:
+          PICKS: ${{ toJSON(inputs) }}
+        run: |
+          import json, os
+          groups = {
+              "pick_webshop": ["api","web","payments"],
+              "pick_mobile": ["api","ios","android"],
+              "pick_worker": ["worker"],
+              "pick_notifications": ["notifications"],
+              "pick_search": ["search"],
+              "pick_reporting": ["reporting"],
+          }
+          inputs = json.loads(os.environ["PICKS"])
+          selected = [target for key, items in groups.items()
+                      if inputs.get(key) is True for target in items]
+          targets = list(dict.fromkeys(selected))
+          if not targets:
+              raise SystemExit("Select at least one target.")
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
+              print("targets=" + json.dumps(targets), file=out)
+              print("csv=" + ",".join(targets), file=out)
+
+  preview:
+    needs: plan
+    runs-on: ubuntu-latest
+    strategy:
+      max-parallel: 4
+      matrix:
+        target: ${{ fromJSON(needs.plan.outputs.targets) }}
+    steps:
+      - name: Show selected target
+        env:
+          TARGET: ${{ matrix.target }}
+        shell: bash
+        run: |
+          printf "Selected target — %s\n" "$TARGET"

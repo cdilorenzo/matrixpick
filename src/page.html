@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="@@lang@@">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="description" content="@@description@@">
+<title>@@pageTitle@@</title>
+<style>
+@@style@@
+</style>
+</head>
+<body>
+<header>
+<div class="logo"><svg viewBox="0 0 32 32" fill="none" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#254BCD"/><g stroke="white" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="m6 10 2.4 2.5L13 7.6M18 10h7M6 21l2.4 2.5 4.6-5M18 21h7"/></g></svg>MatrixPick</div>
+<div class="tools"><button id="switch" class="btnLink" lang="@@otherLang@@" type="button">@@language@@</button><div class="hint"><i class="dot"></i>@@offline@@</div></div>
+</header>
+<main>
+<h1>@@heading@@</h1>
+<p class="intro">@@intro@@</p>
+<div class="grid">
+<section class="panel">
+<div class="row"><h2><label for="spec"><span class="step">01</span>@@define@@</label></h2>
+<select id="example" aria-label="@@examples@@">
+<option value="services">@@options@@</option><option value="oshi">@@options2@@</option><option value="meteor">Meteor · Tests</option><option value="own">@@options3@@</option>
+</select></div>
+<textarea id="spec" aria-describedby="err" spellcheck="false" autocorrect="off" autocomplete="off" autocapitalize="off" rows="7" placeholder="Webshop = api, web, payments&#10;Mobile = api, ios, android&#10;worker"></textarea>
+<div class="row small"><span id="counter"></span><span id="total"></span></div>
+<p class="error" role="alert" id="err"></p>
+<p class="small footnote">@@tip@@<code>Webshop = api, web, payments</code>@@tip2@@</p>
+</section>
+<section class="panel">
+<div class="row"><h2><span class="step">02</span>@@try@@</h2>
+<div><button id="all" class="btnLink">@@buttons@@</button><button id="none" class="btnLink">@@buttons2@@</button></div></div>
+<div class="opts" id="options" role="group" aria-label="@@optionLabel@@"></div>
+<div class="result"><div class="row"><strong id="summary"></strong><button id="copyCSV" class="btnLink">@@result@@</button></div>
+<output id="csv"></output></div>
+<p class="small footnote">@@csvTip@@</p>
+</section>
+</div>
+<section class="panel second">
+<div class="row"><h2><span class="step">03</span>@@exportTitle@@</h2>
+<div class="tools"><button id="copy">@@download@@</button><button id="download" class="primary">@@download2@@</button></div></div>
+<p class="desc">@@note@@</p>
+<details id="details"><summary>@@preview@@</summary><pre tabindex="0" id="yaml"></pre></details>
+</section>
+<footer class="small">@@guide@@<b>Actions → MatrixPick preview → Run workflow</b>@@guide2@@</footer>
+<noscript>@@noJS@@</noscript>
+</main>
+<div id="status" role="status"></div>
+<script>
+@@script@@
+</script>
+</body>
+</html>
